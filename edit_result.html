@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Edit Result{% endblock %}
+{% block page_title %}Edit Subject{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-6 col-xl-5">
+    <div class="g-card anim-up">
+      <div class="g-card-header">
+        <div class="g-card-title">
+          <div class="g-card-title-icon"><i class="bi bi-pencil-fill"></i></div>
+          Edit Subject Result
+        </div>
+      </div>
+      <div class="g-card-body">
+        <form method="POST">
+          <div class="mb-3"><label class="field-label">Semester</label>
+            <select class="g-select" name="semester" required>
+              {% for i in range(1,9) %}<option value="{{ i }}" {% if result.semester==i %}selected{% endif %}>Semester {{ i }}</option>{% endfor %}
+            </select></div>
+          <div class="mb-3"><label class="field-label">Course Code</label>
+            <input class="g-input" type="text" name="course_code" value="{{ result.course_code }}" required></div>
+          <div class="mb-3"><label class="field-label">Course Name</label>
+            <input class="g-input" type="text" name="course_name" value="{{ result.course_name }}" required></div>
+          <div class="mb-4"><label class="field-label">Grade</label>
+            <select class="g-select" name="grade" required>
+              <option value="O"  {% if result.grade=='O'  %}selected{% endif %}>O — Outstanding</option>
+              <option value="A+" {% if result.grade=='A+' %}selected{% endif %}>A+ — Excellent</option>
+              <option value="A"  {% if result.grade=='A'  %}selected{% endif %}>A — Very Good</option>
+              <option value="B+" {% if result.grade=='B+' %}selected{% endif %}>B+ — Good</option>
+              <option value="B"  {% if result.grade=='B'  %}selected{% endif %}>B — Above Average</option>
+              <option value="C"  {% if result.grade=='C'  %}selected{% endif %}>C — Average</option>
+              <option value="RE" {% if result.grade=='RE' %}selected{% endif %}>RE — Reappear (Fail)</option>
+              <option value="U"  {% if result.grade=='U'  %}selected{% endif %}>U — Fail</option>
+            </select></div>
+          <div style="display:flex;gap:10px;">
+            <button class="btn-gold" type="submit"><i class="bi bi-check2"></i> Update</button>
+            <a href="{{ url_for('student_profile', student_id=result.student_id) }}" class="btn-ghost">
+              <i class="bi bi-arrow-left"></i> Back
+            </a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

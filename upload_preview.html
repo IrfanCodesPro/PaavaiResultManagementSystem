@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}Review Extraction{% endblock %}
+{% block page_title %}Review Extracted Results{% endblock %}
+
+{% block content %}
+<div class="anim-up" style="margin-bottom:24px;">
+  <div class="section-eyebrow">AI Extraction · Review</div>
+  <div class="section-title">Confirm <span class="gold-shimmer">Import Data</span></div>
+</div>
+
+<form method="POST" action="{{ url_for('upload_confirm') }}">
+<div class="row g-3">
+  <!-- Left: Detection panel -->
+  <div class="col-lg-4">
+    <div class="g-card anim-up mb-3">
+      <div class="g-card-header">
+        <div class="g-card-title">
+          <div class="g-card-title-icon"><i class="bi bi-person-check-fill"></i></div>
+          Detected Student
+        </div>
+      </div>
+      <div class="g-card-body">
+        <div class="mb-3">
+          <label class="field-label">Register Number</label>
+          <input class="g-input" type="text" name="reg_no"
+                 value="{{ reg_no or '' }}" placeholder="Not detected — enter manually" required>
+          {% if not reg_no %}
+          <div style="font-size:11px;color:#e06060;margin-top:5px;font-family:'JetBrains Mono',monospace;">
+            <i class="bi bi-exclamation-circle"></i> Not auto-detected
+          </div>
+          {% else %}
+          <div style="font-size:11px;color:var(--green);margin-top:5px;font-family:'JetBrains Mono',monospace;">
+            <i class="bi bi-check-circle"></i> Auto-detected
+          </div>
+          {% endif %}
+        </div>
+        <div class="mb-3">
+          <label class="field-label">Semester</label>
+          <select class="g-select" name="semester" required>
+            {% for i in range(1,9) %}
+            <option value="{{ i }}" {% if semester and semester==i %}selected{% endif %}>Semester {{ i }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-0">
+          <label class="field-label">If semester already has data</label>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+            {% for val, label, desc in [('skip','Skip Duplicates','Keep existing, only add new'), ('replace','Replace All','Delete semester and re-import')] %}
+            <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;padding:10px 12px;border:1px solid var(--border);border-radius:8px;transition:all .2s;" id="opt-{{ val }}">
+              <input type="radio" name="mode" value="{{ val }}" {% if val=='skip' %}checked{% endif %}
+                     style="accent-color:var(--g1);margin-top:2px;flex-shrink:0;"
+                     onchange="highlightMode()">
+              <div>
+                <div style="font-size:12.5px;font-weight:500;color:var(--t1);">{{ label }}</div>
+                <div style="font-size:11px;color:var(--t3);">{{ desc }}</div>
+              </div>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Raw Text -->
+    <div class="g-card anim-up d1">
+      <div class="g-card-header">
+        <div class="g-card-title">
+          <div class="g-card-title-icon" style="background:rgba(255,255,255,.04);border-color:var(--border);color:var(--t3);"><i class="bi bi-file-text-fill"></i></div>
+          Raw Extracted Text
+        </div>
+      </div>
+      <div style="max-height:180px;overflow-y:auto;padding:14px;">
+        <pre style="font-family:'JetBrains Mono',monospace;font-size:9.5px;color:var(--t3);white-space:pre-wrap;margin:0;line-height:1.6;">{{ raw_text[:1400] }}{% if raw_text|length > 1400 %}…{% endif %}</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Subject table -->
+  <div class="col-lg-8">
+    <div class="g-card anim-up d1">
+      <div class="g-card-header">
+        <div class="g-card-title">
+          <div class="g-card-title-icon"><i class="bi bi-table"></i></div>
+          Extracted Subjects
+        </div>
+        <span class="badge badge-gold">{{ subjects|length }} detected</span>
+      </div>
+      {% if subjects %}
+      <div style="overflow-x:auto;">
+        <table class="g-table">
+          <thead><tr>
+            <th width="32">#</th>
+            <th>Course Code</th>
+            <th>Course Name</th>
+            <th width="80">Grade</th>
+          </tr></thead>
+          <tbody>
+          {% for s in subjects %}
+          <tr>
+            <td style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--t4);">{{ loop.index }}</td>
+            <td>
+              <input type="text" name="course_code" value="{{ s.course_code }}"
+                     style="background:transparent;border:none;border-bottom:1px solid var(--border);color:var(--g1);font-family:'JetBrains Mono',monospace;font-size:11.5px;width:90px;outline:none;padding:3px 0;transition:border-color .2s;"
+                     onfocus="this.style.borderColor='var(--g1)'" onblur="this.style.borderColor='var(--border)'">
+            </td>
+            <td>
+              <input type="text" name="course_name" value="{{ s.course_name }}"
+                     style="background:transparent;border:none;border-bottom:1px solid var(--border);color:var(--t1);font-size:12.5px;width:100%;outline:none;padding:3px 0;min-width:180px;transition:border-color .2s;"
+                     onfocus="this.style.borderColor='var(--g1)'" onblur="this.style.borderColor='var(--border)'">
+            </td>
+            <td>
+              <input type="text" name="grade" value="{{ s.grade }}"
+                     style="background:transparent;border:none;border-bottom:1px solid var(--border);font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;width:55px;outline:none;padding:3px 0;transition:border-color .2s;color:{% if s.grade=='RE' %}#e05c5c{% elif s.grade=='O' %}var(--g2){% else %}var(--green){% endif %};"
+                     onfocus="this.style.borderColor='var(--g1)'" onblur="this.style.borderColor='var(--border)'">
+            </td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div style="padding:16px 20px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+        <div style="font-size:11px;color:var(--t3);font-family:'JetBrains Mono',monospace;">
+          All fields are editable before import
+        </div>
+        <div style="display:flex;gap:9px;">
+          <button class="btn-gold" type="submit"><i class="bi bi-check2-circle"></i> Confirm Import</button>
+          <a href="{{ url_for('upload_document') }}" class="btn-ghost">Re-upload</a>
+        </div>
+      </div>
+      {% else %}
+      <div style="text-align:center;padding:52px 20px;">
+        <i class="bi bi-search" style="font-size:36px;color:var(--t4);display:block;margin-bottom:12px;"></i>
+        <p style="color:var(--t3);">No subjects auto-detected from this document.</p>
+        <a href="{{ url_for('upload_document') }}" class="btn-outline mt-3">Try Again</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function highlightMode(){
+  ['skip','replace'].forEach(v=>{
+    const el = document.getElementById('opt-'+v);
+    const checked = el.querySelector('input').checked;
+    el.style.borderColor = checked ? 'var(--border-gold)' : 'var(--border)';
+    el.style.background   = checked ? 'var(--glow-sm)'    : 'transparent';
+  });
+}
+highlightMode();
+</script>
+{% endblock %}

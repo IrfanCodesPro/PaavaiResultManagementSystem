@@ -1,0 +1,284 @@
+{% extends "base.html" %}
+{% block title %}Students — {{ batch.name }}{% endblock %}
+{% block page_title %}{{ batch.name }}{% endblock %}
+
+{% block extra_head %}
+<style>
+  /* Top-3 CGPA highlight */
+  .rank-1 { background: linear-gradient(90deg, rgba(201,168,76,.13), transparent) !important; border-left: 3px solid #C9A84C !important; }
+  .rank-2 { background: linear-gradient(90deg, rgba(180,180,180,.07), transparent) !important; border-left: 3px solid #aaa !important; }
+  .rank-3 { background: linear-gradient(90deg, rgba(180,100,40,.1), transparent) !important; border-left: 3px solid #b46428 !important; }
+  .rank-crown { display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;font-size:11px;margin-left:6px;font-weight:700; }
+  .crown-1 { background:rgba(201,168,76,.2);color:#E8C96B; }
+  .crown-2 { background:rgba(180,180,180,.14);color:#ccc; }
+  .crown-3 { background:rgba(180,100,40,.18);color:#cd7f32; }
+
+  /* Filter pills */
+  .filter-pill {
+    display:inline-flex;align-items:center;gap:5px;
+    padding:5px 13px;border-radius:20px;font-size:11px;
+    font-family:'JetBrains Mono',monospace;letter-spacing:.04em;
+    text-decoration:none;border:1px solid var(--border);
+    color:var(--t3);transition:all .2s;cursor:pointer;
+  }
+  .filter-pill:hover { border-color:var(--border-gold);color:var(--g1); }
+  .filter-pill.active { background:var(--glow-sm);border-color:var(--g1);color:var(--g2); }
+  .filter-pill.danger { border-color:rgba(192,57,43,.25);color:#e05c5c; }
+  .filter-pill.danger.active { background:rgba(192,57,43,.1);border-color:var(--red);color:#e05c5c; }
+  .filter-pill.success { border-color:rgba(46,204,113,.25);color:var(--green); }
+  .filter-pill.success.active { background:rgba(46,204,113,.08);border-color:var(--green);color:var(--green); }
+
+  /* Search bar */
+  .search-wrap { position:relative; }
+  .search-wrap .si { position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--t3);font-size:14px; }
+  #searchInput { padding-left:36px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="g-breadcrumb mb-2"><a href="{{ url_for('batches') }}">Batches</a><span>/</span><span>{{ batch.name }}</span></div>
+<div class="anim-up" style="margin-bottom:20px;">
+  <div class="section-eyebrow">Batch · {{ batch.name }}</div>
+  <div class="section-title">Student <span class="gold-shimmer">Roster</span></div>
+</div>
+
+<!-- ── Stat Counters Row ── -->
+<div class="row g-2 mb-3 anim-up">
+  <!-- Total -->
+  <div class="col-6 col-md-3">
+    <a href="{{ url_for('students', batch_id=batch.id, arrear_filter='all') }}" style="text-decoration:none;">
+      <div class="stat-card {% if arrear_filter == 'all' %}{% endif %}" style="padding:14px 16px;{% if arrear_filter == 'all' %}border-color:var(--border-gold);{% endif %}">
+        <div class="stat-icon" style="width:28px;height:28px;font-size:12px;top:14px;right:14px;"><i class="bi bi-people-fill"></i></div>
+        <div class="stat-num" style="font-size:26px;">{{ total }}</div>
+        <div class="stat-label">Total Students</div>
+      </div>
+    </a>
+  </div>
+  <!-- All Clear -->
+  <div class="col-6 col-md-3">
+    <a href="{{ url_for('students', batch_id=batch.id, arrear_filter='clear') }}" style="text-decoration:none;">
+      <div class="stat-card" style="padding:14px 16px;{% if arrear_filter == 'clear' %}border-color:rgba(46,204,113,.5);{% endif %}">
+        <div class="stat-icon" style="width:28px;height:28px;font-size:12px;top:14px;right:14px;background:var(--green-bg);border-color:rgba(46,204,113,.3);color:var(--green);"><i class="bi bi-check-circle-fill"></i></div>
+        <div class="stat-num" style="font-size:26px;color:var(--green);">{{ clear_count }}</div>
+        <div class="stat-label">All Clear</div>
+      </div>
+    </a>
+  </div>
+  <!-- Dynamic arrear count pills -->
+  {% set arrear_nums = arrear_counter.keys()|list|sort %}
+  {% for n in arrear_nums %}
+    {% if n > 0 %}
+    <div class="col-6 col-md-3">
+      <a href="{{ url_for('students', batch_id=batch.id, arrear_filter=n) }}" style="text-decoration:none;">
+        <div class="stat-card danger" style="padding:14px 16px;{% if arrear_filter == n|string %}border-color:var(--red);{% endif %}">
+          <div class="stat-icon" style="width:28px;height:28px;font-size:11px;top:14px;right:14px;"><i class="bi bi-exclamation-triangle-fill"></i></div>
+          <div class="stat-num" style="font-size:26px;">{{ arrear_counter[n] }}</div>
+          <div class="stat-label">{{ n }} Arrear{{ 's' if n != 1 }} Each</div>
+        </div>
+      </a>
+    </div>
+    {% endif %}
+  {% endfor %}
+</div>
+
+<div class="row g-3">
+  <!-- Sidebar -->
+  <div class="col-lg-4 col-xl-3">
+    <div class="g-card anim-up mb-3">
+      <div class="g-card-header">
+        <div class="g-card-title">
+          <div class="g-card-title-icon"><i class="bi bi-person-plus-fill"></i></div>
+          Add Student
+        </div>
+      </div>
+      <div class="g-card-body">
+        <form method="POST" action="{{ url_for('add_student', batch_id=batch.id) }}">
+          <div class="mb-3"><label class="field-label">Full Name</label>
+            <input class="g-input" type="text" name="name" placeholder="e.g. Irfan S" required></div>
+          <div class="mb-3"><label class="field-label">Register Number</label>
+            <input class="g-input" type="text" name="reg_no" placeholder="e.g. 622123113017" required></div>
+          <div class="row g-2 mb-4">
+            <div class="col-6"><label class="field-label">GPA</label>
+              <input class="g-input" type="number" name="gpa" step="0.01" min="0" max="10" placeholder="0.00"></div>
+            <div class="col-6"><label class="field-label">CGPA</label>
+              <input class="g-input" type="number" name="cgpa" step="0.01" min="0" max="10" placeholder="0.00"></div>
+          </div>
+          <button class="btn-gold w-100" style="justify-content:center;" type="submit">
+            <i class="bi bi-plus"></i> Add Student
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <div class="g-card anim-up d1 mb-3">
+      <div class="g-card-body" style="text-align:center;padding:20px;">
+        <div style="width:40px;height:40px;background:var(--glow-sm);border:1px solid var(--border-gold);border-radius:10px;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;color:var(--g1);font-size:17px;">
+          <i class="bi bi-terminal-fill"></i>
+        </div>
+        <div style="font-family:'Playfair Display',serif;font-size:14px;margin-bottom:4px;">Bulk Import</div>
+        <div style="font-size:11px;color:var(--t3);margin-bottom:14px;">Paste a list — imports all at once</div>
+        <a href="{{ url_for('bulk_import', batch_id=batch.id) }}" class="btn-outline w-100" style="justify-content:center;font-size:11.5px;">
+          <i class="bi bi-upload"></i> Open Importer
+        </a>
+      </div>
+    </div>
+
+    <!-- Legend -->
+    <div class="g-card anim-up d2">
+      <div class="g-card-header">
+        <div class="g-card-title" style="font-size:13px;">
+          <div class="g-card-title-icon"><i class="bi bi-trophy-fill"></i></div>
+          Top CGPA Legend
+        </div>
+      </div>
+      <div class="g-card-body" style="padding:14px 16px;display:flex;flex-direction:column;gap:9px;">
+        {% for rank, label, color, crown in [(1,'1st Place','#E8C96B','🥇'),(2,'2nd Place','#cccccc','🥈'),(3,'3rd Place','#cd7f32','🥉')] %}
+        <div style="display:flex;align-items:center;gap:9px;font-size:12px;">
+          <span style="font-size:16px;">{{ crown }}</span>
+          <div style="width:3px;height:24px;background:{{ color }};border-radius:2px;flex-shrink:0;"></div>
+          <span style="color:var(--t2);">{{ label }} CGPA</span>
+        </div>
+        {% endfor %}
+        <div style="font-size:10.5px;color:var(--t3);margin-top:2px;">
+          Highlighted rows = top 3 highest CGPA in this batch
+        </div>
+      </div>
+    </div>
+
+    <!-- Back button -->
+    <div class="g-card anim-up d3 mt-3">
+      <div class="g-card-body" style="padding:14px 16px;">
+        <a href="{{ url_for('batches') }}" class="btn-ghost w-100" style="justify-content:center;">
+          <i class="bi bi-arrow-left"></i> Back to Batches
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Student Table -->
+  <div class="col-lg-8 col-xl-9">
+    <div class="g-card anim-up d2">
+      <div class="g-card-header">
+        <div class="g-card-title">
+          <div class="g-card-title-icon"><i class="bi bi-people-fill"></i></div>
+          {% if arrear_filter == 'clear' %}All Clear Students
+          {% elif arrear_filter != 'all' %}{{ arrear_filter }} Arrear Students
+          {% else %}All Students{% endif %}
+        </div>
+        <span class="badge badge-gold">{{ students|length }} shown</span>
+      </div>
+
+      <!-- Search + Filter bar -->
+      <div style="padding:12px 16px;border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+        <div class="search-wrap" style="flex:1;min-width:200px;">
+          <i class="bi bi-search si"></i>
+          <input class="g-input" id="searchInput" type="text"
+                 placeholder="Search name or reg no…"
+                 oninput="filterTable(this.value)"
+                 style="padding-left:36px;height:36px;font-size:12px;">
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          <a href="{{ url_for('students', batch_id=batch.id, arrear_filter='all') }}"
+             class="filter-pill {% if arrear_filter == 'all' %}active{% endif %}">
+            All ({{ total }})
+          </a>
+          <a href="{{ url_for('students', batch_id=batch.id, arrear_filter='clear') }}"
+             class="filter-pill success {% if arrear_filter == 'clear' %}active{% endif %}">
+            <i class="bi bi-check-circle-fill"></i> Clear ({{ clear_count }})
+          </a>
+          {% for n in arrear_nums %}{% if n > 0 %}
+          <a href="{{ url_for('students', batch_id=batch.id, arrear_filter=n) }}"
+             class="filter-pill danger {% if arrear_filter == n|string %}active{% endif %}">
+            {{ n }} Arrear{{ 's' if n != 1 }} ({{ arrear_counter[n] }})
+          </a>
+          {% endif %}{% endfor %}
+        </div>
+      </div>
+
+      {% if students %}
+      <div style="overflow-x:auto;">
+        <table class="g-table" id="studentTable">
+          <thead><tr>
+            <th>Reg No</th>
+            <th>Name</th>
+            <th>GPA</th>
+            <th>CGPA</th>
+            <th>Arrears</th>
+            <th>Actions</th>
+          </tr></thead>
+          <tbody>
+          {% for entry in students %}{% set s = entry.data %}
+          {% set srank = 0 %}
+          {% if top3_list|length > 0 and top3_list[0] == s.id %}{% set srank = 1 %}{% endif %}
+          {% if top3_list|length > 1 and top3_list[1] == s.id %}{% set srank = 2 %}{% endif %}
+          {% if top3_list|length > 2 and top3_list[2] == s.id %}{% set srank = 3 %}{% endif %}
+          <tr class="student-row {% if srank == 1 %}rank-1{% elif srank == 2 %}rank-2{% elif srank == 3 %}rank-3{% endif %}">
+            <td><span class="reg-tag">{{ s.reg_no }}</span></td>
+            <td class="primary" style="font-size:13px;">
+              {{ s.name }}
+              {% if srank == 1 %}<span class="rank-crown crown-1" title="Top CGPA #1">🥇</span>
+              {% elif srank == 2 %}<span class="rank-crown crown-2" title="Top CGPA #2">🥈</span>
+              {% elif srank == 3 %}<span class="rank-crown crown-3" title="Top CGPA #3">🥉</span>
+              {% endif %}
+            </td>
+            <td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--g1);">{{ s.gpa }}</td>
+            <td style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;color:{% if srank > 0 %}var(--g2){% else %}var(--t2){% endif %};">
+              {{ s.cgpa }}
+            </td>
+            <td>
+              {% if entry.arrears > 0 %}
+                <span class="badge badge-danger"><i class="bi bi-exclamation-circle"></i>{{ entry.arrears }}</span>
+              {% else %}
+                <span class="badge badge-green"><i class="bi bi-check-circle-fill"></i>Clear</span>
+              {% endif %}
+            </td>
+            <td>
+              <div style="display:flex;gap:5px;">
+                <a href="{{ url_for('student_profile', student_id=s.id) }}" class="btn-outline" style="font-size:11px;padding:5px 10px;" title="View Profile"><i class="bi bi-eye-fill"></i></a>
+                <a href="{{ url_for('edit_student', student_id=s.id) }}" class="btn-ghost" style="font-size:11px;padding:5px 10px;" title="Edit"><i class="bi bi-pencil-fill"></i></a>
+                <form method="POST" action="{{ url_for('delete_student', student_id=s.id) }}"
+                      onsubmit="return confirm('Delete {{ s.name }} ({{ s.reg_no }}) and all their results? This cannot be undone.')">
+                  <button class="btn-danger" type="submit" style="font-size:11px;padding:5px 9px;" title="Delete Student"><i class="bi bi-trash-fill"></i></button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <!-- No results msg (shown by JS) -->
+      <div id="noResults" style="display:none;text-align:center;padding:36px;color:var(--t3);font-size:13px;">
+        <i class="bi bi-search" style="font-size:28px;display:block;margin-bottom:8px;"></i>
+        No students match your search.
+      </div>
+      {% else %}
+      <div style="text-align:center;padding:52px 20px;">
+        <i class="bi bi-funnel" style="font-size:36px;color:var(--t4);display:block;margin-bottom:12px;"></i>
+        <p style="color:var(--t3);">No students match this filter.</p>
+        <a href="{{ url_for('students', batch_id=batch.id) }}" class="btn-outline mt-3" style="font-size:12px;">
+          <i class="bi bi-arrow-left"></i> Show All
+        </a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function filterTable(q) {
+  q = q.toLowerCase().trim();
+  const rows = document.querySelectorAll('#studentTable tbody .student-row');
+  let visible = 0;
+  rows.forEach(row => {
+    const text = row.innerText.toLowerCase();
+    const show = !q || text.includes(q);
+    row.style.display = show ? '' : 'none';
+    if (show) visible++;
+  });
+  document.getElementById('noResults').style.display = (visible === 0 && rows.length > 0) ? 'block' : 'none';
+}
+</script>
+{% endblock %}

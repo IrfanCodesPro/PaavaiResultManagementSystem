@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Bulk Import — {{ batch.name }}{% endblock %}
+{% block page_title %}Bulk Import{% endblock %}
+
+{% block content %}
+<div class="g-breadcrumb mb-2">
+  <a href="{{ url_for('batches') }}">Batches</a><span>/</span>
+  <a href="{{ url_for('students', batch_id=batch.id) }}">{{ batch.name }}</a><span>/</span>
+  <span>Bulk Import</span>
+</div>
+<div class="anim-up" style="margin-bottom:24px;">
+  <div class="section-eyebrow">Smart Import · {{ batch.name }}</div>
+  <div class="section-title">Paste <span class="gold-shimmer">Student List</span></div>
+</div>
+
+<div class="row g-3">
+  <!-- Main importer -->
+  <div class="col-lg-7">
+    <div class="g-card anim-up">
+      <div class="g-card-header">
+        <div class="g-card-title">
+          <div class="g-card-title-icon"><i class="bi bi-terminal-fill"></i></div>
+          Student Data Input
+        </div>
+        <span class="badge badge-gold">Batch: {{ batch.name }}</span>
+      </div>
+      <div class="g-card-body">
+        <!-- Terminal header -->
+        <div style="background:var(--panel);border:1px solid var(--border);border-radius:8px 8px 0 0;padding:10px 14px;display:flex;align-items:center;gap:7px;border-bottom:none;">
+          <div style="width:9px;height:9px;border-radius:50%;background:#C0392B;"></div>
+          <div style="width:9px;height:9px;border-radius:50%;background:#E8C96B;"></div>
+          <div style="width:9px;height:9px;border-radius:50%;background:var(--green);"></div>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--t3);margin-left:8px;">student_import.txt</span>
+        </div>
+        <form method="POST">
+          <textarea class="g-textarea" name="raw_text" rows="18" required
+            style="border-radius:0 0 8px 8px;background:var(--panel);"
+            placeholder="622123113001    AARTHI E
+622123113002    AGALYA C
+622123113017    IRFAN S
+622123113024    LOGESHWARAN J
+622123113029    MOHAMMED ASIF S
+
+All formats supported — see guide on the right.
+Duplicates are auto-skipped."></textarea>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;">
+            <div style="font-size:11px;color:var(--t3);font-family:'JetBrains Mono',monospace;">
+              <i class="bi bi-info-circle" style="color:var(--g1);"></i>
+              Duplicates skipped · Names auto-cleaned
+            </div>
+            <button class="btn-gold" type="submit">
+              <i class="bi bi-cloud-upload-fill"></i> Import Students
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Guide -->
+  <div class="col-lg-5">
+    <div class="g-card anim-up d1">
+      <div class="g-card-header">
+        <div class="g-card-title">
+          <div class="g-card-title-icon"><i class="bi bi-book-fill"></i></div>
+          Format Guide
+        </div>
+      </div>
+      <div class="g-card-body" style="display:flex;flex-direction:column;gap:18px;">
+        {% for title, code in [
+          ('Long Numeric (your format)', '622123113001    AARTHI E\n622123113017    IRFAN S'),
+          ('Standard Alpha-Numeric', '23IT001 Irfan S\n23IT002 Mohammed Asif S'),
+          ('Name First', 'Irfan S - 23IT001\nMohammed Asif - 23IT002'),
+          ('Comma Separated', '23IT001, Irfan S\n23IT002, Mohammed Asif'),
+        ] %}
+        <div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--g1);margin-bottom:7px;">{{ title }}</div>
+          <div style="background:var(--panel);border:1px solid var(--border);border-radius:7px;padding:11px 14px;font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--t2);white-space:pre-line;">{{ code }}</div>
+        </div>
+        {% endfor %}
+
+        <div style="background:var(--glow-sm);border:1px solid var(--border-gold);border-radius:8px;padding:13px 15px;">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--g1);margin-bottom:6px;">Register No Patterns</div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--t2);line-height:1.8;">
+            Long numeric: <span style="color:var(--g2);">622123113001</span><br>
+            Short: <span style="color:var(--g2);">23IT001</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

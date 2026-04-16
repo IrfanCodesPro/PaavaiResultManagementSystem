@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}{{ student.name }} — Profile{% endblock %}
+{% block page_title %}Student Profile{% endblock %}
+
+{% block content %}
+<div class="g-breadcrumb mb-2">
+  <a href="{{ url_for('batches') }}">Batches</a><span>/</span>
+  <a href="{{ url_for('students', batch_id=student.batch_id) }}">{{ student.batch_name }}</a><span>/</span>
+  <span>{{ student.name }}</span>
+</div>
+
+<!-- Hero Card -->
+<div class="anim-up mb-3" style="background:var(--panel2);border:1px solid var(--border-gold);border-radius:var(--radius);padding:24px 26px;position:relative;overflow:hidden;">
+  <div style="position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--g1),transparent);"></div>
+  <div style="position:absolute;top:-60px;right:-40px;width:200px;height:200px;background:radial-gradient(circle,var(--glow),transparent 70%);pointer-events:none;"></div>
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:20px;">
+    <div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--g1);margin-bottom:8px;">
+        {{ student.batch_name }}
+      </div>
+      <h1 style="font-family:'Playfair Display',serif;font-size:28px;font-weight:600;color:var(--t1);margin-bottom:10px;letter-spacing:-.02em;">
+        {{ student.name }}
+      </h1>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span class="reg-tag">{{ student.reg_no }}</span>
+        {% if arrears > 0 %}
+          <span class="badge badge-danger"><i class="bi bi-exclamation-circle-fill"></i> {{ arrears }} Arrear{{ 's' if arrears != 1 }}</span>
+        {% else %}
+          <span class="badge badge-green"><i class="bi bi-check-circle-fill"></i> No Arrears</span>
+        {% endif %}
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+      {% for lbl, val in [('GPA', student.gpa), ('CGPA', student.cgpa)] %}
+      <div style="text-align:center;padding:14px 22px;background:var(--panel);border:1px solid var(--border);border-radius:9px;min-width:80px;">
+        <div style="font-family:'Playfair Display',serif;font-size:24px;font-weight:700;color:var(--g2);">{{ val }}</div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--t3);text-transform:uppercase;letter-spacing:.12em;margin-top:2px;">{{ lbl }}</div>
+      </div>
+      {% endfor %}
+      <a href="{{ url_for('download_transcript', student_id=student.id) }}" class="btn-gold">
+        <i class="bi bi-file-earmark-pdf-fill"></i> Transcript
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- Results Panel -->
+  <div class="col-lg-8">
+    <div class="g-card anim-up d1">
+      <div class="g-card-header">
+        <div class="g-card-title">
+          <div class="g-card-title-icon"><i class="bi bi-journal-bookmark-fill"></i></div>
+          Academic Results
+        </div>
+        <span class="badge badge-gold">{{ results|length }} subjects</span>
+      </div>
+      <!-- Sem filter -->
+      <div style="padding:13px 18px;border-bottom:1px solid var(--border);">
+        <div class="sem-filter">
+          <a href="{{ url_for('student_profile', student_id=student.id, semester='all') }}"
+             class="sem-pill {% if selected_semester == 'all' %}active{% endif %}">All</a>
+          {% for sem in semesters %}
+          <a href="{{ url_for('student_profile', student_id=student.id, semester=sem.semester) }}"
+             class="sem-pill {% if selected_semester|string == sem.semester|string %}active{% endif %}">
+            Sem {{ sem.semester }}
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+      {% if results %}
+      <div style="overflow-x:auto;">
+        <table class="g-table">
+          <thead><tr>
+            <th>Sem</th><th>Code</th><th>Course Name</th><th>Grade</th><th>Actions</th>
+          </tr></thead>
+          <tbody>
+          {% for r in results %}
+          <tr>
+            <td style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--g3);">{{ r.semester }}</td>
+            <td><span class="reg-tag" style="font-size:10.5px;">{{ r.course_code }}</span></td>
+            <td class="primary">{{ r.course_name }}</td>
+            <td>
+              <span class="grade-pill {% if r.grade in ('RE','U') %}grade-RE{% elif r.grade=='O' %}grade-O{% else %}grade-ok{% endif %}">
+                {{ r.grade }}
+              </span>
+            </td>
+            <td>
+              <div style="display:flex;gap:4px;">
+                <a href="{{ url_for('edit_result', result_id=r.id) }}" class="btn-ghost" style="font-size:10px;padding:4px 8px;"><i class="bi bi-pencil-fill"></i></a>
+                <form method="POST" action="{{ url_for('delete_result', result_id=r.id) }}" onsubmit="return confirm('Delete this subject?')">
+                  <button class="btn-danger" type="submit" style="padding:4px 8px;font-size:10px;"><i class="bi bi-trash"></i></button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div style="text-align:center;padding:52px 20px;">
+        <i class="bi bi-journal-x" style="font-size:36px;color:var(--t4);display:block;margin-bottom:12px;"></i>
+        <p style="color:var(--t3);">No results for this filter.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Right sidebar -->
+  <div class="col-lg-4">
+    <!-- Add Subject -->
+    <div class="g-card anim-up d2 mb-3">
+      <div class="g-card-header">
+        <div class="g-card-title">
+          <div class="g-card-title-icon"><i class="bi bi-plus-circle-fill"></i></div>
+          Add Subject
+        </div>
+      </div>
+      <div class="g-card-body">
+        <form method="POST" action="{{ url_for('add_result', student_id=student.id) }}">
+          <div class="mb-3"><label class="field-label">Semester</label>
+            <select class="g-select" name="semester" required>
+              {% for i in range(1,9) %}<option value="{{ i }}">Semester {{ i }}</option>{% endfor %}
+            </select></div>
+          <div class="mb-3"><label class="field-label">Course Code</label>
+            <input class="g-input" type="text" name="course_code" placeholder="e.g. CS501" required></div>
+          <div class="mb-3"><label class="field-label">Course Name</label>
+            <input class="g-input" type="text" name="course_name" placeholder="e.g. Data Structures" required></div>
+          <div class="mb-4"><label class="field-label">Grade</label>
+            <select class="g-select" name="grade" required>
+              <option value="">Select grade</option>
+              <option value="O">O — Outstanding</option>
+              <option value="A+">A+ — Excellent</option>
+              <option value="A">A — Very Good</option>
+              <option value="B+">B+ — Good</option>
+              <option value="B">B — Above Average</option>
+              <option value="C">C — Average</option>
+              <option value="RE">RE — Reappear (Fail)</option>
+              <option value="U">U — Fail</option>
+            </select></div>
+          <button class="btn-gold w-100" style="justify-content:center;" type="submit">
+            <i class="bi bi-plus"></i> Add Subject
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Tools -->
+    <div class="g-card anim-up d3">
+      <div class="g-card-body" style="display:flex;flex-direction:column;gap:8px;padding:16px;">
+        <a href="{{ url_for('students', batch_id=student.batch_id) }}" class="btn-ghost" style="justify-content:center;">
+          <i class="bi bi-arrow-left"></i> Back to Batch
+        </a>
+        <a href="{{ url_for('edit_student', student_id=student.id) }}" class="btn-outline" style="justify-content:center;">
+          <i class="bi bi-pencil-square"></i> Edit Student Info
+        </a>
+        <a href="{{ url_for('upload_document') }}" class="btn-ghost" style="justify-content:center;">
+          <i class="bi bi-cloud-upload-fill"></i> Upload Result Sheet
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

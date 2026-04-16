@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Batches — Paavai Result Portal{% endblock %}
+{% block page_title %}Batch Management{% endblock %}
+
+{% block content %}
+<div class="g-breadcrumb mb-2">
+  <a href="{{ url_for('dashboard') }}">Dashboard</a><span>/</span>
+  <span>Batches</span>
+</div>
+<div class="anim-up" style="margin-bottom:28px;">
+  <div class="section-eyebrow">Management</div>
+  <div class="section-title">Student <span class="gold-shimmer">Batches</span></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="g-card anim-up">
+      <div class="g-card-header">
+        <div class="g-card-title">
+          <div class="g-card-title-icon"><i class="bi bi-plus-circle-fill"></i></div>
+          Create New Batch
+        </div>
+      </div>
+      <div class="g-card-body">
+        <form method="POST" action="{{ url_for('create_batch') }}">
+          <div class="mb-4">
+            <label class="field-label">Batch Name</label>
+            <input class="g-input" type="text" name="name" placeholder="e.g. 2023 IoT, 2024 CSE-A" required>
+            <div style="font-size:10.5px;color:var(--t3);margin-top:6px;font-family:'JetBrains Mono',monospace;">
+              Recommended: <span style="color:var(--g3);">YEAR DEPARTMENT</span>
+            </div>
+          </div>
+          <button class="btn-gold w-100" style="justify-content:center;" type="submit">
+            <i class="bi bi-check2-circle"></i> Create Batch
+          </button>
+        </form>
+        <a href="{{ url_for('dashboard') }}" class="btn-ghost w-100 mt-2" style="justify-content:center;">
+          <i class="bi bi-arrow-left"></i> Back to Dashboard
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="g-card anim-up d1">
+      <div class="g-card-header">
+        <div class="g-card-title">
+          <div class="g-card-title-icon"><i class="bi bi-collection-fill"></i></div>
+          All Batches
+        </div>
+        <span class="badge badge-gold">{{ batches|length }} total</span>
+      </div>
+      {% if batches %}
+      <table class="g-table">
+        <thead><tr>
+          <th width="40">#</th>
+          <th>Batch Name</th>
+          <th>Students</th>
+          <th>Actions</th>
+        </tr></thead>
+        <tbody>
+        {% for b in batches %}
+        <tr>
+          <td style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--t4);">{{ loop.index }}</td>
+          <td class="primary">
+            <span style="font-family:'Playfair Display',serif;font-size:15px;">{{ b.name }}</span>
+          </td>
+          <td><span class="badge badge-gold">{{ b.student_count }}</span></td>
+          <td>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <a href="{{ url_for('students', batch_id=b.id) }}" class="btn-outline" style="font-size:11px;padding:6px 14px;">
+                <i class="bi bi-people-fill"></i> View Students
+              </a>
+              <a href="{{ url_for('bulk_import', batch_id=b.id) }}" class="btn-ghost" style="font-size:11px;padding:6px 12px;">
+                <i class="bi bi-upload"></i> Import
+              </a>
+              <form method="POST" action="{{ url_for('delete_batch', batch_id=b.id) }}"
+                    onsubmit="return confirm('Delete batch \'{{ b.name }}\' and ALL its students & results? This cannot be undone.')">
+                <button class="btn-danger" type="submit" style="font-size:11px;padding:6px 10px;" title="Delete Batch">
+                  <i class="bi bi-trash-fill"></i>
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div style="text-align:center;padding:56px 20px;">
+        <i class="bi bi-collection" style="font-size:40px;color:var(--t4);display:block;margin-bottom:14px;"></i>
+        <p style="color:var(--t3);">No batches created yet.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

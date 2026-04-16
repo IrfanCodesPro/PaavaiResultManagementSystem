@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+{% block title %}Batch Import Preview{% endblock %}
+{% block page_title %}Review Batch Results{% endblock %}
+
+{% block extra_head %}
+<style>
+  .subject-header {
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    transform: rotate(180deg);
+    white-space: nowrap;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: .08em;
+    color: var(--t3);
+    padding: 8px 6px;
+    max-height: 90px;
+  }
+  .grade-cell-sm {
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 10px 6px !important;
+  }
+  .grade-RE { color: #e05c5c; }
+  .grade-O  { color: var(--g2); }
+  .grade-ok { color: var(--green); }
+  .grade-U  { color: #e06080; }
+  .result-pass    { color: var(--green); font-size: 10px; font-family: 'JetBrains Mono', monospace; }
+  .result-reappear{ color: #e05c5c;      font-size: 10px; font-family: 'JetBrains Mono', monospace; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="anim-up" style="margin-bottom:20px;">
+  <div class="section-eyebrow">Batch Import · Review</div>
+  <div class="section-title">Confirm <span class="gold-shimmer">{{ parsed.students|length }} Students</span> · Semester {{ parsed.semester }}</div>
+</div>
+
+<form method="POST" action="{{ url_for('batch_result_confirm') }}">
+  <!-- Data is stored in server session — only need batch_id, semester, mode here -->
+
+  <!-- Control Panel -->
+  <div class="row g-3 mb-3">
+    <div class="col-lg-4">
+      <div class="g-card anim-up">
+        <div class="g-card-header">
+          <div class="g-card-title">
+            <div class="g-card-title-icon"><i class="bi bi-sliders"></i></div>
+            Import Settings
+          </div>
+        </div>
+        <div class="g-card-body">
+          <!-- Batch locked from upload page -->
+          <div class="mb-3">
+            <label class="field-label">Target Batch</label>
+            <input type="hidden" name="batch_id" value="{{ parsed.resolved_batch_id }}">
+            <div style="background:var(--panel);border:1px solid var(--border-gold);border-radius:8px;padding:11px 14px;display:flex;align-items:center;gap:9px;">
+              <i class="bi bi-collection-fill" style="color:var(--g1);font-size:15px;"></i>
+              <div>
+                <div style="font-family:'Playfair Display',serif;font-size:15px;color:var(--t1);">{{ parsed.resolved_batch_name }}</div>
+                <div style="font-family:'JetBrains Mono',monospace;font-size:9.5px;color:var(--t3);">Batch ID #{{ parsed.resolved_batch_id }}</div>
+              </div>
+              <span class="badge badge-gold" style="margin-left:auto;">Locked</span>
+            </div>
+          </div>
+          <!-- Semester -->
+          <div class="mb-3">
+            <label class="field-label">Semester</label>
+            <select class="g-select" name="semester" required>
+              {% for i in range(1,9) %}
+              <option value="{{ i }}" {% if parsed.semester == i %}selected{% endif %}>Semester {{ i }}</option>
+              {% endfor %}
+            </select>
+            <div style="font-size:10.5px;color:var(--t3);margin-top:5px;font-family:'JetBrains Mono',monospace;">
+              Auto-detected: <span style="color:var(--g1);">Semester {{ parsed.semester or '?' }}</span>
+            </div>
+          </div>
+          <!-- Mode -->
+          <div class="mb-4">
+            <label class="field-label">If results already exist</label>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+              {% for val, label, desc in [('skip','Skip Duplicates','Keep existing, add only new'), ('replace','Replace All','Wipe semester & re-import')] %}
+              <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;padding:10px 12px;border:1px solid var(--border);border-radius:8px;transition:all .2s;" id="opt-{{ val }}">
+                <input type="radio" name="mode" value="{{ val }}" {% if val == (preselected_mode or 'skip') %}checked{% endif %}
+                       style="accent-color:var(--g1);margin-top:2px;flex-shrink:0;"
+                       onchange="highlightMode()">
+                <div>
+                  <div style="font-size:12.5px;font-weight:500;color:var(--t1);">{{ label }}</div>
+                  <div style="font-size:11px;color:var(--t3);">{{ desc }}</div>
+                </div>
+              </label>
+              {% endfor %}
+            </div>
+          </div>
+          <button class="btn-gold w-100" style="justify-content:center;" type="submit">
+            <i class="bi bi-database-fill-check"></i> Import All Results
+          </button>
+          <a href="{{ url_for('batch_result_import') }}" class="btn-ghost w-100 mt-2" style="justify-content:center;">
+            <i class="bi bi-arrow-left"></i> Back
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Summary cards -->
+    <div class="col-lg-8">
+      <div class="row g-2 mb-3">
+        {% set total = parsed.students|length %}
+        {% set reappear_count = parsed.students|selectattr('grades')|list|length %}
+        <div class="col-4">
+          <div class="stat-card anim-up d1">
+            <div class="stat-icon"><i class="bi bi-people-fill"></i></div>
+            <div style="margin-top:8px;">
+              <div class="stat-num">{{ total }}</div>
+              <div class="stat-label">Students</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="stat-card anim-up d2">
+            <div class="stat-icon"><i class="bi bi-journal-bookmark-fill"></i></div>
+            <div style="margin-top:8px;">
+              <div class="stat-num">{{ parsed.subject_codes|length }}</div>
+              <div class="stat-label">Subjects</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="stat-card anim-up d3">
+            <div class="stat-icon"><i class="bi bi-calculator-fill"></i></div>
+            <div style="margin-top:8px;">
+              <div class="stat-num">{{ total * parsed.subject_codes|length }}</div>
+              <div class="stat-label">Total Entries</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subject legend -->
+      <div class="g-card anim-up d2">
+        <div class="g-card-header">
+          <div class="g-card-title">
+            <div class="g-card-title-icon"><i class="bi bi-book-fill"></i></div>
+            Subjects to Import
+          </div>
+        </div>
+        <div style="padding:14px 18px;display:flex;flex-wrap:wrap;gap:8px;">
+          {% for code, name in zip(parsed.subject_codes, parsed.subject_names) %}
+          <div style="background:var(--panel);border:1px solid var(--border-gold);border-radius:7px;padding:8px 12px;">
+            <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--g1);margin-bottom:2px;">{{ code }}</div>
+            <div style="font-size:11px;color:var(--t2);max-width:140px;line-height:1.3;">{{ name }}</div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Student results table -->
+  <div class="g-card anim-up d3">
+    <div class="g-card-header">
+      <div class="g-card-title">
+        <div class="g-card-title-icon"><i class="bi bi-table"></i></div>
+        All Student Results Preview
+      </div>
+      <span class="badge badge-gold">{{ parsed.students|length }} rows</span>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="g-table" style="min-width:900px;">
+        <thead>
+          <tr>
+            <th style="width:36px;">#</th>
+            <th style="min-width:130px;">Reg No</th>
+            <th style="min-width:140px;">Name</th>
+            {% for code in parsed.subject_codes %}
+            <th style="width:46px;padding:0;vertical-align:bottom;">
+              <div class="subject-header" title="{{ parsed.subject_names[loop.index0] }}">{{ code }}</div>
+            </th>
+            {% endfor %}
+            <th style="width:55px;">GPA</th>
+            <th style="width:60px;">CGPA</th>
+          </tr>
+        </thead>
+        <tbody>
+        {% for s in parsed.students %}
+        {% set has_re = 'U' in s.grades or 'RE' in s.grades %}
+        <tr style="{% if has_re %}background:rgba(192,57,43,.03);{% endif %}">
+          <td style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--t4);">{{ loop.index }}</td>
+          <td><span class="reg-tag" style="font-size:10px;">{{ s.reg_no }}</span></td>
+          <td class="primary" style="font-size:12.5px;">{{ s.name }}</td>
+          {% for grade in s.grades %}
+          <td class="grade-cell-sm {% if grade in ('U','RE') %}grade-RE{% elif grade=='O' %}grade-O{% else %}grade-ok{% endif %}">
+            {{ grade }}
+          </td>
+          {% endfor %}
+          <td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--g2);text-align:center;">{{ s.gpa }}</td>
+          <td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--t2);text-align:center;">{{ s.cgpa }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div style="padding:14px 20px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+      <div style="font-size:11.5px;color:var(--t3);">
+        <span style="color:#e05c5c;">■</span> Red = U/RE grade (arrear)&nbsp;&nbsp;
+        <span style="color:var(--g2);">■</span> Gold = O grade&nbsp;&nbsp;
+        <span style="color:var(--green);">■</span> Green = pass grade
+      </div>
+      <button class="btn-gold" type="submit">
+        <i class="bi bi-database-fill-check"></i> Confirm Import
+      </button>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function highlightMode(){
+  ['skip','replace'].forEach(v=>{
+    const el = document.getElementById('opt-'+v);
+    const chk = el.querySelector('input').checked;
+    el.style.borderColor = chk ? 'var(--border-gold)' : 'var(--border)';
+    el.style.background  = chk ? 'var(--glow-sm)'    : 'transparent';
+  });
+}
+highlightMode();
+</script>
+{% endblock %}

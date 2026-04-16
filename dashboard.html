@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Paavai Result Portal{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<div class="anim-up" style="margin-bottom:28px;">
+  <div class="section-eyebrow">Overview</div>
+  <div class="section-title">Academic <span class="gold-shimmer">Command Center</span></div>
+</div>
+
+<!-- Stat Cards -->
+<div class="row g-3 mb-4">
+  {% set stats = [
+    ('bi-collection-fill', total_batches, 'Active Batches', False),
+    ('bi-people-fill',     total_students,'Students Enrolled', False),
+    ('bi-journal-bookmark-fill', total_results, 'Result Entries', False),
+    ('bi-exclamation-triangle-fill', arrears, 'Active Arrears', True),
+  ] %}
+  {% for icon, val, lbl, is_danger in stats %}
+  <div class="col-6 col-xl-3">
+    <div class="stat-card {% if is_danger %}danger{% endif %} anim-up d{{ loop.index }}">
+      <div class="stat-icon"><i class="bi {{ icon }}"></i></div>
+      <div style="margin-top:10px;">
+        <div class="stat-num">{{ val }}</div>
+        <div class="stat-label">{{ lbl }}</div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row g-3">
+  <!-- Batch Table -->
+  <div class="col-lg-8">
+    <div class="g-card anim-up d1">
+      <div class="g-card-header">
+        <div class="g-card-title">
+          <div class="g-card-title-icon"><i class="bi bi-collection-fill"></i></div>
+          Active Batches
+        </div>
+        <a href="{{ url_for('batches') }}" class="btn-outline" style="font-size:11px;padding:6px 14px;">
+          <i class="bi bi-arrow-right"></i> Manage All
+        </a>
+      </div>
+      {% if batches %}
+      <table class="g-table">
+        <thead><tr>
+          <th>Batch</th>
+          <th>Students</th>
+          <th>Action</th>
+        </tr></thead>
+        <tbody>
+        {% for b in batches %}
+        <tr>
+          <td class="primary">
+            <span style="font-family:'Playfair Display',serif;font-size:15px;">{{ b.name }}</span>
+          </td>
+          <td><span class="badge badge-gold">{{ b.student_count }}</span></td>
+          <td>
+            <a href="{{ url_for('students', batch_id=b.id) }}" class="btn-ghost" style="font-size:11px;">
+              <i class="bi bi-people"></i> View
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div style="text-align:center;padding:52px 20px;">
+        <i class="bi bi-collection" style="font-size:36px;color:var(--t4);display:block;margin-bottom:12px;"></i>
+        <p style="color:var(--t3);font-size:13px;">No batches yet. <a href="{{ url_for('batches') }}" style="color:var(--g1);">Create your first →</a></p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Right Panel -->
+  <div class="col-lg-4">
+    <!-- Quick Actions -->
+    <div class="g-card anim-up d2 mb-3">
+      <div class="g-card-header">
+        <div class="g-card-title">
+          <div class="g-card-title-icon"><i class="bi bi-lightning-fill"></i></div>
+          Quick Actions
+        </div>
+      </div>
+      <div class="g-card-body" style="display:flex;flex-direction:column;gap:9px;">
+        <a href="{{ url_for('batches') }}" class="btn-gold" style="justify-content:center;">
+          <i class="bi bi-plus-circle-fill"></i> New Batch
+        </a>
+        <a href="{{ url_for('upload_document') }}" class="btn-outline" style="justify-content:center;">
+          <i class="bi bi-cpu"></i> AI Upload
+        </a>
+      </div>
+    </div>
+
+    <!-- System Specs -->
+    <div class="g-card anim-up d3">
+      <div class="g-card-header">
+        <div class="g-card-title">
+          <div class="g-card-title-icon"><i class="bi bi-info-circle-fill"></i></div>
+          System
+        </div>
+      </div>
+      <div class="g-card-body" style="padding:16px 20px;">
+        {% for k, v in [
+          ('Semester Range','1 – 8'),
+          ('GPA Mode','Manual'),
+          ('Arrear Marker','RE Grade'),
+          ('OCR Engine','Tesseract'),
+          ('Portal Version','v2.0'),
+        ] %}
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
+          <span style="font-size:12px;color:var(--t3);">{{ k }}</span>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--g1);">{{ v }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

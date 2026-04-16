@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Edit — {{ student.name }}{% endblock %}
+{% block page_title %}Edit Student{% endblock %}
+{% block content %}
+<div class="g-breadcrumb mb-4">
+  <a href="{{ url_for('batches') }}">Batches</a><span>/</span>
+  <a href="{{ url_for('students', batch_id=student.batch_id) }}">Batch</a><span>/</span>
+  <a href="{{ url_for('student_profile', student_id=student.id) }}">{{ student.name }}</a><span>/</span>
+  <span>Edit</span>
+</div>
+<div class="row justify-content-center">
+  <div class="col-lg-6 col-xl-5">
+    <div class="g-card anim-up">
+      <div class="g-card-header">
+        <div class="g-card-title">
+          <div class="g-card-title-icon"><i class="bi bi-pencil-fill"></i></div>
+          Edit Student Information
+        </div>
+      </div>
+      <div class="g-card-body">
+        <form method="POST">
+          <div class="mb-3"><label class="field-label">Full Name</label>
+            <input class="g-input" type="text" name="name" value="{{ student.name }}" required></div>
+          <div class="mb-3"><label class="field-label">Register Number</label>
+            <input class="g-input" type="text" name="reg_no" value="{{ student.reg_no }}" required></div>
+          <div class="row g-2 mb-4">
+            <div class="col-6"><label class="field-label">GPA</label>
+              <input class="g-input" type="number" name="gpa" step="0.01" min="0" max="10" value="{{ student.gpa }}"></div>
+            <div class="col-6"><label class="field-label">CGPA</label>
+              <input class="g-input" type="number" name="cgpa" step="0.01" min="0" max="10" value="{{ student.cgpa }}"></div>
+          </div>
+          <div style="display:flex;gap:10px;">
+            <button class="btn-gold" type="submit"><i class="bi bi-check2"></i> Save Changes</button>
+            <a href="{{ url_for('student_profile', student_id=student.id) }}" class="btn-ghost">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
